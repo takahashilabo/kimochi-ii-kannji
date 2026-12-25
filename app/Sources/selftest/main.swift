@@ -1,0 +1,70 @@
+import Foundation
+import IMECore
+
+let directory = FileManager.default.temporaryDirectory.appendingPathComponent("iikanjikey-selftest-\(UUID().uuidString)")
+let engine = Engine(weight: URL(fileURLWithPath: CommandLine.arguments[1]), dataDirectory: directory, learns: false)
+engine.warmUp()
+
+var failures = 0
+func check(_ name: String, _ ok: Bool, _ detail: String) {
+    if !ok { failures += 1 }
+    print("\(ok ? "○" : "×") \(name): \(detail)")
+}
+
+func type(_ roman: String, context: String = "") -> (Session, String) {
+    let session = Session(engine: engine)
+    var committed = ""
+    for c in roman { committed += session.handle(.character(c), context: context).commit }
+    return (session, committed)
+}
+
+var (s, _) = type("ki-")
+check("予測", s.items.prefix(9).contains { $0.text == "キーボード" }, s.items.prefix(9).map(\.text).joined(separator: " "))
+
+(s, _) = type("kaitousuru", context: "冷凍庫の肉を")
+_ = s.handle(.space(shift: false))
+check("文脈変換", s.markedText == "解凍する", s.markedText)
+let committed = s.handle(.enter).commit
+check("確定", committed == "解凍する" && s.isEmpty, committed)
+
+(s, _) = type("kao")
+_ = s.handle(.space(shift: false))
+check("顔文字", s.items.prefix(9).contains { $0.text == "(^_^)" }, s.items.prefix(9).map(\.text).joined(separator: " "))
+
+(s, _) = type("honnz.zl,")
+check("記号", s.markedText == "ほん…→、", s.markedText)
+
+(s, _) = type("hon")
+check("末尾のn", s.commitAll() == "ほん", "ほん")
+
+(s, _) = type("toukyou")
+_ = s.handle(.katakana)
+check("カタカナ確定", s.isEmpty, "")
+
+(s, _) = type("a")
+_ = s.handle(.backspace)
+check("全部消す", s.isEmpty && s.items.isEmpty, "")
+
+let idle = Session(engine: engine)
+check("未入力のSpaceは素通し", !idle.handle(.space(shift: false)).handled, "")
+check("未入力の数字は素通し", !idle.handle(.character("1")).handled, "")
+
+(s, _) = type("kyouhaiitenkidesune.asitamoharerudesyouka")
+let start = Date()
+_ = s.handle(.space(shift: false))
+var sentence = ""
+while !s.isEmpty { sentence += s.handle(.enter).commit }
+check("長文を最後まで確定", !sentence.isEmpty, "\(sentence) (\(Int(Date().timeIntervalSince(start) * 1000)) ms)")
+
+(s, _) = type("kyou")
+var times: [Int] = []
+for c in "haiitenkidesune" {
+    let t = Date(); _ = s.handle(.character(c)); times.append(Int(Date().timeIntervalSince(t) * 1000))
+}
+print("1打鍵の予測時間 中央値 \(times.sorted()[times.count / 2]) ms 最大 \(times.max()!) ms")
+
+(s, _) = type("arigatpu")
+print("打ち間違い arigatpu: \(s.items.prefix(9).map(\.text))")
+
+try? FileManager.default.removeItem(at: directory)
+print(failures == 0 ? "すべて成功" : "失敗 \(failures) 件")

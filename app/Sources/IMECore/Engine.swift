@@ -1,0 +1,78 @@
+import Foundation
+import KanaKanjiConverterModuleWithDefaultDictionary
+
+public struct Item {
+    public let text: String
+    /// エンジンが作った候補。自分の辞書などの場合は nil（読み全体を置き換える）
+    let candidate: Candidate?
+}
+
+public final class Engine {
+    private let converter = KanaKanjiConverter.withDefaultDictionary()
+    private let weight: URL?
+    private let dataDirectory: URL
+    private let learns: Bool
+    public private(set) var dictionary: UserDictionary
+
+    public init(weight: URL?, dataDirectory: URL, learns: Bool = true) {
+        self.weight = weight
+        self.dataDirectory = dataDirectory
+        self.learns = learns
+        try? FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
+        self.dictionary = UserDictionary(url: dataDirectory.appendingPathComponent("dictionary.tsv"))
+    }
+
+    public func reloadDictionary() {
+        dictionary = UserDictionary(url: dataDirectory.appendingPathComponent("dictionary.tsv"))
+    }
+
+    private func options(predict: Bool, context: String) -> ConvertRequestOptions {
+        var neural = ConvertRequestOptions.ZenzaiMode.off
+        if !predict, let weight {
+            neural = .on(weight: weight, inferenceLimit: 5, personalizationMode: nil,
+                         versionDependentMode: .v3(.init(leftSideContext: String(context.suffix(40)))))
+        }
+        return ConvertRequestOptions(
+            requireJapanesePrediction: predict ? .autoMix : .disabled,
+            requireEnglishPrediction: .disabled,
+            keyboardLanguage: .ja_JP,
+            learningType: learns ? .inputAndOutput : .nothing,
+            memoryDirectoryURL: dataDirectory,
+            sharedContainerURL: dataDirectory,
+            textReplacer: .withDefaultEmojiDictionary(),
+            specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
+            zenzaiMode: neural,
+            typoCorrectionMode: predict ? .enabled : .automatic,
+            metadata: .init(versionString: "iikanjikey 0.1")
+        )
+    }
+
+    /// モデルを先に読み込んで、最初の変換が待たされないようにする
+    public func warmUp() {
+        var text = ComposingText()
+        text.insertAtCursorPosition("あ", inputStyle: .direct)
+        _ = converter.requestCandidates(text, options: options(predict: false, context: ""))
+        converter.stopComposition()
+    }
+
+    func candidates(for composing: ComposingText, predict: Bool, context: String) -> [Item] {
+        let result = converter.requestCandidates(composing, options: options(predict: predict, context: context))
+        var items = result.mainResults.map { Item(text: $0.text, candidate: $0) }
+        let own = dictionary.words(for: composing.convertTarget).map { Item(text: $0, candidate: nil) }
+        items.insert(contentsOf: own, at: min(2, items.count))
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.text).inserted }
+    }
+
+    func learn(_ candidate: Candidate) {
+        converter.setCompletedData(candidate)
+        converter.updateLearningData(candidate)
+        if learns {
+            converter.commitUpdateLearningData()
+        }
+    }
+
+    func endComposition() {
+        converter.stopComposition()
+    }
+}
