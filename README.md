@@ -36,3 +36,7 @@ curl -L -o models/zenz-v3.2-small-Q5_K_M.gguf \
 
 - [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)（MIT License）
 - [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf)（CC BY-SA 4.0、このリポジトリには含みません）
+
+## ライセンス
+
+MIT License（[LICENSE](LICENSE)）
