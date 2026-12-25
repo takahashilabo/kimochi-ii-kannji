@@ -24,7 +24,6 @@ public struct UserDictionary {
 
     static let defaultContents: String = {
         let groups: [(String, [String])] = [
-            ("かお", ["(^_^)", "(^o^)", "(´・ω・`)", "(T_T)", "(^_^;)", "m(_ _)m", "(>_<)", "(*´ω`*)", "＼(^o^)／", "(・∀・)", "( ˙▿˙ )", "orz"]),
             ("やじるし", ["→", "←", "↑", "↓", "⇒", "⇔"]),
             ("こめ", ["※"]),
             ("ほし", ["★", "☆"]),

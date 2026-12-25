@@ -13,6 +13,7 @@ public final class Engine {
     private let dataDirectory: URL
     private let learns: Bool
     public private(set) var dictionary: UserDictionary
+    private let emoji = TextReplacer.withDefaultEmojiDictionary()
 
     public init(weight: URL?, dataDirectory: URL, learns: Bool = true) {
         self.weight = weight
@@ -60,6 +61,11 @@ public final class Engine {
         var items = result.mainResults.map { Item(text: $0.text, candidate: $0) }
         let own = dictionary.words(for: composing.convertTarget).map { Item(text: $0, candidate: nil) }
         items.insert(contentsOf: own, at: min(2, items.count))
+        if !predict {
+            // 読みに合う絵文字を、漢字の候補のすぐ後ろに並べる（肌の色などの派生は除く）
+            let found = emoji.getSearchResult(query: composing.convertTarget, target: [.emoji], ignoreNonBaseEmoji: true)
+            items.insert(contentsOf: found.map { Item(text: $0.text, candidate: nil) }, at: min(3, items.count))
+        }
         var seen = Set<String>()
         return items.filter { seen.insert($0.text).inserted }
     }

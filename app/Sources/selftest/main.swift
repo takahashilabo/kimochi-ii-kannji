@@ -29,7 +29,13 @@ check("確定", committed == "解凍する" && s.isEmpty, committed)
 
 (s, _) = type("kao")
 _ = s.handle(.space(shift: false))
-check("顔文字", s.items.prefix(9).contains { $0.text == "(^_^)" }, s.items.prefix(9).map(\.text).joined(separator: " "))
+check("絵文字（かお）", s.items.prefix(9).contains { $0.text.unicodeScalars.first?.properties.isEmojiPresentation == true }, s.items.prefix(12).map(\.text).joined(separator: " "))
+check("顔文字は出ない", !s.items.contains { $0.text == "(^_^)" }, "")
+for word in ["inu", "hana", "ha-to", "warai"] {
+    let (t, _) = type(word)
+    _ = t.handle(.space(shift: false))
+    print("\(word): \(t.items.prefix(9).map(\.text).joined(separator: " "))")
+}
 
 (s, _) = type("honnz.zl,")
 check("記号", s.markedText == "ほん…→、", s.markedText)
