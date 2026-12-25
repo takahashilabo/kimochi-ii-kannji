@@ -8,6 +8,7 @@
 
 - 左の文章を読んだニューラルかな漢字変換（Zenzai）
 - 入力中の予測候補と入力ミス補正
+- 大文字で始めると英語のまま入力（`Androidya` → Androidや）
 - 「かお」「いぬ」などの読みで絵文字、`z.` → … などの記号
 - 自分の辞書（`~/Library/Application Support/iikanjikey/dictionary.tsv`、「読み<TAB>単語」）
 - 確定した変換の学習

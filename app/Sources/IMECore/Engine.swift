@@ -76,6 +76,17 @@ public final class Engine {
         return items.filter { seen.insert($0.text).inserted }
     }
 
+    /// 英語の後ろに続くローマ字を日本語にする
+    func japanese(_ roman: String, after context: String) -> String? {
+        var text = ComposingText()
+        text.insertAtCursorPosition(roman, inputStyle: .roman2kana)
+        text.insertAtCursorPosition([.init(piece: .compositionSeparator, inputStyle: .roman2kana)])
+        let kana = text.convertTarget
+        if kana.contains(where: { $0.isASCII && $0.isLetter }) { return nil }
+        if English.particles.contains(roman) { return kana }
+        return candidates(for: text, predict: false, context: context).first?.text
+    }
+
     func learn(_ candidate: Candidate) {
         converter.setCompletedData(candidate)
         converter.updateLearningData(candidate)

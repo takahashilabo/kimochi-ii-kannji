@@ -16,6 +16,9 @@ public final class Session {
     private var composing = ComposingText()
     private var mode = Mode.composing
     private var context = ""
+    /// 大文字で打ち始めたときの、打ったままの英字
+    private var english = ""
+    private var englishPreview = ""
 
     public private(set) var items: [Item] = []
     public private(set) var selection = 0
@@ -24,13 +27,13 @@ public final class Session {
         self.engine = engine
     }
 
-    public var isEmpty: Bool { composing.convertTarget.isEmpty }
+    public var isEmpty: Bool { composing.convertTarget.isEmpty && english.isEmpty }
     public var isSelecting: Bool { mode == .selecting }
 
     /// 入力欄に下線付きで表示する文字列
     public var markedText: String {
         guard mode == .selecting, items.indices.contains(selection) else {
-            return composing.convertTarget
+            return english.isEmpty ? composing.convertTarget : englishPreview
         }
         let item = items[selection]
         guard let candidate = item.candidate else { return item.text }
@@ -53,7 +56,15 @@ public final class Session {
             guard case .character(let c) = key, !c.isNumber else { return ("", false) }
             context = surrounding
         }
+        if !english.isEmpty, let result = handleEnglish(key) { return result }
         switch key {
+        case .character(let c) where c.isUppercase && english.isEmpty:
+            // ここまでの日本語は第1候補で確定して、英語を始める
+            let commit = mode == .selecting ? commitSelection() : ""
+            let rest = convertAndCommitAll()
+            english = String(c)
+            updateEnglish()
+            return (commit + rest, true)
         case .character(let c):
             var commit = ""
             if mode == .selecting {
@@ -101,10 +112,68 @@ public final class Session {
         return ("", true)
     }
 
+    /// - Returns: nil なら日本語と同じ扱いにする（候補の選択中の操作）
+    private func handleEnglish(_ key: Key) -> (commit: String, handled: Bool)? {
+        switch key {
+        case .character(let c):
+            if mode == .selecting {
+                if c.isNumber { return nil }
+                let commit = commitSelection()
+                let next = handle(key, context: context)
+                return (commit + next.commit, true)
+            }
+            if c == "," || c == "." {
+                let commit = commitText(englishPreview)
+                insert(c)
+                predict()
+                return (commit, true)
+            }
+            english.append(c)
+            updateEnglish()
+        case .space where mode == .composing:
+            var words = [englishPreview, english, english.lowercased(), english.uppercased()]
+            var seen = Set<String>()
+            words = words.filter { seen.insert($0).inserted }
+            items = words.map { Item(text: $0, candidate: nil) }
+            selection = 0
+            mode = .selecting
+        case .enter where mode == .composing:
+            return (commitText(englishPreview), true)
+        case .escape:
+            if mode == .selecting { updateEnglish() } else { reset() }
+        case .backspace:
+            if mode == .composing { english.removeLast() }
+            if english.isEmpty { reset() } else { updateEnglish() }
+        case .hiragana, .katakana, .halfKatakana:
+            return (commitText(english), true)
+        case .tab, .down:
+            if mode == .composing { return handleEnglish(.space(shift: false)) }
+            return nil
+        default:
+            return nil
+        }
+        return ("", true)
+    }
+
+    private func updateEnglish() {
+        mode = .composing
+        selection = 0
+        items = []
+        englishPreview = English.resolve(english) { engine.japanese($0, after: context + $1) }
+    }
+
+    private func convertAndCommitAll() -> String {
+        var text = ""
+        if !composing.convertTarget.isEmpty { convert() }
+        while !composing.convertTarget.isEmpty { text += commitSelection() }
+        return text
+    }
+
     /// 打っている途中のものをそのまま確定する
     public func commitAll() -> String {
         if isEmpty { return "" }
         if mode == .selecting { return commitText(markedText) }
+        if !english.isEmpty { return commitText(englishPreview) }
         composing.insertAtCursorPosition([.init(piece: .compositionSeparator, inputStyle: .roman2kana)])
         return commitText(composing.convertTarget)
     }
@@ -171,6 +240,8 @@ public final class Session {
 
     public func reset() {
         composing.stopComposition()
+        english = ""
+        englishPreview = ""
         engine.endComposition()
         items = []
         selection = 0

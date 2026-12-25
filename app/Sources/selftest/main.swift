@@ -87,5 +87,19 @@ for (name, key) in [("Esc", Key.escape), ("Delete", Key.backspace)] {
     }
 }
 
+for (roman, expected) in [("Android", "Android"), ("Google", "Google"), ("Androidya", "Androidや"),
+                          ("AndroidyaGooglenado", "AndroidやGoogleなど"), ("Googledesu", "Googleです"),
+                          ("Androidnoapuri", "Androidのアプリ"), ("Toyota", "Toyota"), ("GitHub", "GitHub")] {
+    let (t, _) = type(roman)
+    check("英語 \(roman)", t.markedText == expected, t.markedText)
+}
+(s, _) = type("Google")
+_ = s.handle(.space(shift: false))
+check("英語の確定", s.handle(.enter).commit == "Google" && s.isEmpty, "")
+let (mixed, before) = type("kyouhaGoogle")
+check("日本語の後に英語", before + mixed.commitAll() == "今日はGoogle", before)
+let (dotted, head) = type("Google.")
+check("英語の後の句点", head + dotted.commitAll() == "Google。", head)
+
 try? FileManager.default.removeItem(at: directory)
 print(failures == 0 ? "すべて成功" : "失敗 \(failures) 件")

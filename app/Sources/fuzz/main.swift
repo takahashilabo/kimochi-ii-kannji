@@ -16,7 +16,7 @@ var random = Random(state: UInt64(CommandLine.arguments[2])!)
 let directory = FileManager.default.temporaryDirectory.appendingPathComponent("iikanjikey-fuzz-\(UUID().uuidString)")
 let engine = Engine(weight: URL(fileURLWithPath: CommandLine.arguments[1]), dataDirectory: directory)
 let sessions = [Session(engine: engine), Session(engine: engine)]
-let words = ["ka", "ki", "kyou", "ha", "tenki", "n", "desu", "a", "to", "kao", "sh", "tt", ",", ".", "z"]
+let words = ["ka", "ki", "kyou", "ha", "tenki", "n", "desu", "a", "to", "kao", "sh", "tt", ",", ".", "z", "A", "Google", "3"]
 let keys: [Key] = [.space(shift: false), .space(shift: false), .enter, .escape, .backspace, .backspace, .tab, .up, .katakana]
 var log: [String] = []
 for step in 0..<Int(CommandLine.arguments[3])! {
