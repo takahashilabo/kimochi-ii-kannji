@@ -13,6 +13,7 @@ let package = Package(
     targets: [
         .target(name: "IMECore", dependencies: [engine], swiftSettings: settings),
         .executableTarget(name: "iikanjikey", dependencies: ["IMECore"], swiftSettings: settings),
+        .executableTarget(name: "fuzz", dependencies: ["IMECore"], swiftSettings: settings),
         .executableTarget(name: "selftest", dependencies: ["IMECore"], swiftSettings: settings),
     ]
 )

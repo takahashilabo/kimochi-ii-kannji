@@ -72,5 +72,20 @@ print("1打鍵の予測時間 中央値 \(times.sorted()[times.count / 2]) ms �
 (s, _) = type("arigatpu")
 print("打ち間違い arigatpu: \(s.items.prefix(9).map(\.text))")
 
+for (name, key) in [("Esc", Key.escape), ("Delete", Key.backspace)] {
+    for word in ["kaitousuru", "kyouhaiitenkidesune", "kao", "toukyou"] {
+        print("変換して\(name)で戻る: \(word)"); fflush(stdout)
+        let (t, _) = type(word)
+        _ = t.handle(.space(shift: false))
+        _ = t.handle(key)
+        check("\(name)後はひらがなに戻る", !t.isSelecting, t.markedText)
+        let before = t.markedText.count
+        _ = t.handle(.backspace)
+        check("続けてDeleteで1文字消える", t.markedText.count == before - 1, t.markedText)
+        _ = t.handle(.space(shift: false))
+        _ = t.commitAll()
+    }
+}
+
 try? FileManager.default.removeItem(at: directory)
 print(failures == 0 ? "すべて成功" : "失敗 \(failures) 件")

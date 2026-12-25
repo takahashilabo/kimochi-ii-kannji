@@ -21,9 +21,13 @@ codesign --force --deep --sign - "$APP"
 
 if [ "${1:-}" = install ]; then
     DEST="$HOME/Library/Input Methods/iikanjikey.app"
-    pkill -x iikanjikey || true
-    rm -rf "$DEST"
     mkdir -p "$HOME/Library/Input Methods"
-    cp -R "$APP" "$DEST"
+    # コピー途中のアプリが起動されて落ちないよう、別の場所にそろえてから一度で置き換える
+    STAGE="$HOME/Library/.iikanjikey-staging.app"
+    rm -rf "$STAGE"
+    cp -R "$APP" "$STAGE"
+    rm -rf "$DEST"
+    mv "$STAGE" "$DEST"
+    pkill -x iikanjikey || true
     echo "インストールしました: $DEST"
 fi

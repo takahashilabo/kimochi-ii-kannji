@@ -12,6 +12,7 @@ public final class Engine {
     private let weight: URL?
     private let dataDirectory: URL
     private let learns: Bool
+    private var lastPredict: Bool?
     public private(set) var dictionary: UserDictionary
     private let emoji = TextReplacer.withDefaultEmojiDictionary()
 
@@ -53,10 +54,15 @@ public final class Engine {
         var text = ComposingText()
         text.insertAtCursorPosition("あ", inputStyle: .direct)
         _ = converter.requestCandidates(text, options: options(predict: false, context: ""))
-        converter.stopComposition()
+        endComposition()
     }
 
     func candidates(for composing: ComposingText, predict: Bool, context: String) -> [Item] {
+        // 予測と変換では途中結果の形が違うので、切り替えるときは使い回させない（落ちる原因になる）
+        if lastPredict != predict {
+            converter.stopComposition()
+            lastPredict = predict
+        }
         let result = converter.requestCandidates(composing, options: options(predict: predict, context: context))
         var items = result.mainResults.map { Item(text: $0.text, candidate: $0) }
         let own = dictionary.words(for: composing.convertTarget).map { Item(text: $0, candidate: nil) }
@@ -80,5 +86,6 @@ public final class Engine {
 
     func endComposition() {
         converter.stopComposition()
+        lastPredict = nil
     }
 }
