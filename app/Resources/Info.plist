@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ja</string>
 	<key>CFBundleDisplayName</key>
-	<string>iikanjikey</string>
+	<string>キモチイイ漢字変換</string>
 	<key>CFBundleExecutable</key>
 	<string>iikanjikey</string>
 	<key>CFBundleIdentifier</key>
 	<string>dev.iikanjikey.inputmethod.iikanjikey</string>
 	<key>CFBundleName</key>
-	<string>iikanjikey</string>
+	<string>キモチイイ漢字変換</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
