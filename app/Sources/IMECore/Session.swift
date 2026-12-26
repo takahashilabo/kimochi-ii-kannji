@@ -53,7 +53,7 @@ public final class Session {
     /// - Returns: 確定する文字列と、キーを処理したかどうか
     public func handle(_ key: Key, context surrounding: String = "") -> (commit: String, handled: Bool) {
         if isEmpty {
-            guard case .character(let c) = key, !c.isNumber else { return ("", false) }
+            guard case .character = key else { return ("", false) }
             context = surrounding
         }
         if !english.isEmpty, let result = handleEnglish(key) { return result }
@@ -196,6 +196,8 @@ public final class Session {
         } else if c.isLetter && c.isLowercase {
             composing.insertAtCursorPosition(String(c), inputStyle: .roman2kana)
         } else {
+            // 数字などの直前の「n」も「ん」にする
+            composing.insertAtCursorPosition([.init(piece: .compositionSeparator, inputStyle: .roman2kana)])
             composing.insertAtCursorPosition(String(c), inputStyle: .direct)
         }
     }

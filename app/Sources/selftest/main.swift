@@ -53,7 +53,16 @@ check("全部消す", s.isEmpty && s.items.isEmpty, "")
 
 let idle = Session(engine: engine)
 check("未入力のSpaceは素通し", !idle.handle(.space(shift: false)).handled, "")
-check("未入力の数字は素通し", !idle.handle(.character("1")).handled, "")
+for roman in ["3nin", "1kaime", "2026nen12gatu", "5ji30pun", "100en"] {
+    if roman.hasPrefix("2026") {
+        let (u, _) = type(roman)
+        _ = u.handle(.space(shift: false))
+        check("年月", u.markedText == "2026年12月", u.markedText)
+    }
+    let (t, _) = type(roman)
+    _ = t.handle(.space(shift: false))
+    check("数字から変換 \(roman)", t.isSelecting && t.markedText.first?.isNumber == true, t.items.prefix(5).map(\.text).joined(separator: " "))
+}
 
 (s, _) = type("kyouhaiitenkidesune.asitamoharerudesyouka")
 let start = Date()
