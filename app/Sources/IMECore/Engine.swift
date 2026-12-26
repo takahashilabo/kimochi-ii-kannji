@@ -45,7 +45,7 @@ public final class Engine {
             specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
             zenzaiMode: neural,
             typoCorrectionMode: predict ? .enabled : .automatic,
-            metadata: .init(versionString: "iikanjikey 0.1")
+            metadata: .init(versionString: "kimochi-ii-kannji 0.2")
         )
     }
 
