@@ -69,8 +69,9 @@ public final class Session {
             var commit = ""
             if mode == .selecting {
                 if let n = c.wholeNumberValue, n >= 1, pageStart + n - 1 < items.count {
+                    // 選ぶだけで確定しない。確定まで済ませると、続く Enter がアプリに届いて送信されてしまう
                     selection = pageStart + n - 1
-                    return (commitSelection(), true)
+                    return ("", true)
                 }
                 commit = commitSelection()
             }

@@ -101,5 +101,15 @@ check("日本語の後に英語", before + mixed.commitAll() == "今日はGoogle
 let (dotted, head) = type("Google.")
 check("英語の後の句点", head + dotted.commitAll() == "Google。", head)
 
+for word in ["kaitousuru", "Google"] {
+    let (t, _) = type(word)
+    _ = t.handle(.space(shift: false))
+    let picked = t.items[1].text
+    let number = t.handle(.character("2"))
+    check("番号は選ぶだけ \(word)", number.commit.isEmpty && number.handled && !t.isEmpty && t.selection == 1, t.markedText)
+    let enter = t.handle(.enter)
+    check("次のEnterはIMEで確定", enter.handled && enter.commit == picked, enter.commit)
+}
+
 try? FileManager.default.removeItem(at: directory)
 print(failures == 0 ? "すべて成功" : "失敗 \(failures) 件")
